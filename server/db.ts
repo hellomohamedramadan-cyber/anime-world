@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, asc, desc, eq, like, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertAnime, InsertEpisode, InsertSeason, InsertUser, anime, episodes, favorites, seasons, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -88,4 +88,109 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+export async function listAnime(options?: { query?: string; status?: "ongoing" | "completed" | "upcoming"; limit?: number }) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const conditions = [];
+  if (options?.status) conditions.push(eq(anime.status, options.status));
+  if (options?.query?.trim()) {
+    const query = `%${options.query.trim()}%`;
+    conditions.push(or(like(anime.title, query), like(anime.originalTitle, query), like(anime.synopsis, query)));
+  }
+
+  return db.select().from(anime)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(anime.updatedAt))
+    .limit(Math.min(Math.max(options?.limit ?? 50, 1), 100));
+}
+
+export async function getAnimeBySlug(slug: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const rows = await db.select().from(anime).where(eq(anime.slug, slug)).limit(1);
+  if (!rows[0]) return undefined;
+
+  const animeSeasons = await db.select().from(seasons)
+    .where(eq(seasons.animeId, rows[0].id))
+    .orderBy(asc(seasons.seasonNumber));
+  const seasonIds = animeSeasons.map(season => season.id);
+  const animeEpisodes = seasonIds.length
+    ? await db.select().from(episodes).where(or(...seasonIds.map(id => eq(episodes.seasonId, id)))).orderBy(asc(episodes.episodeNumber))
+    : [];
+
+  return {
+    ...rows[0],
+    seasons: animeSeasons.map(season => ({
+      ...season,
+      episodes: animeEpisodes.filter(episode => episode.seasonId === season.id),
+    })),
+  };
+}
+
+export async function listFavorites(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({ anime, createdAt: favorites.createdAt })
+    .from(favorites)
+    .innerJoin(anime, eq(favorites.animeId, anime.id))
+    .where(eq(favorites.userId, userId))
+    .orderBy(desc(favorites.createdAt));
+}
+
+export async function isFavorite(userId: number, animeId: number) {
+  const db = await getDb();
+  if (!db) return false;
+  const rows = await db.select().from(favorites).where(and(eq(favorites.userId, userId), eq(favorites.animeId, animeId))).limit(1);
+  return rows.length > 0;
+}
+
+export async function toggleFavorite(userId: number, animeId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  if (await isFavorite(userId, animeId)) {
+    await db.delete(favorites).where(and(eq(favorites.userId, userId), eq(favorites.animeId, animeId)));
+    return false;
+  }
+  await db.insert(favorites).values({ userId, animeId });
+  return true;
+}
+
+export async function createAnime(values: InsertAnime) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(anime).values(values);
+  const rows = await db.select().from(anime).where(eq(anime.slug, values.slug)).limit(1);
+  return rows[0];
+}
+
+export async function updateAnime(id: number, values: Partial<InsertAnime>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(anime).set(values).where(eq(anime.id, id));
+  const rows = await db.select().from(anime).where(eq(anime.id, id)).limit(1);
+  return rows[0];
+}
+
+export async function deleteAnime(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.delete(anime).where(eq(anime.id, id));
+  return { success: true } as const;
+}
+
+export async function createSeason(values: InsertSeason) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(seasons).values(values);
+  const rows = await db.select().from(seasons).where(and(eq(seasons.animeId, values.animeId), eq(seasons.seasonNumber, values.seasonNumber))).limit(1);
+  return rows[0];
+}
+
+export async function createEpisode(values: InsertEpisode) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(episodes).values(values);
+  const rows = await db.select().from(episodes).where(and(eq(episodes.seasonId, values.seasonId), eq(episodes.episodeNumber, values.episodeNumber))).limit(1);
+  return rows[0];
+}

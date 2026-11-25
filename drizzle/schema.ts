@@ -1,17 +1,21 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import {
+  boolean,
+  int,
+  mysqlEnum,
+  mysqlTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from "drizzle-orm/mysql-core";
 
 /**
- * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
+ * Manus OAuth users. The openId comes from the platform identity service;
+ * passwords are never stored in this application.
  */
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -22,7 +26,80 @@ export const users = mysqlTable("users", {
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 
+/** Published anime records managed by administrators. */
+export const anime = mysqlTable("anime", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 160 }).notNull().unique(),
+  title: varchar("title", { length: 255 }).notNull(),
+  originalTitle: varchar("originalTitle", { length: 255 }),
+  synopsis: text("synopsis"),
+  posterUrl: varchar("posterUrl", { length: 1000 }),
+  bannerUrl: varchar("bannerUrl", { length: 1000 }),
+  genres: text("genres"),
+  releaseYear: int("releaseYear"),
+  status: mysqlEnum("status", ["ongoing", "completed", "upcoming"]).default("ongoing").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+/** Seasons belong to one anime and use a stable season number for URLs. */
+export const seasons = mysqlTable(
+  "seasons",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    animeId: int("animeId").notNull().references(() => anime.id, { onDelete: "cascade" }),
+    seasonNumber: int("seasonNumber").notNull(),
+    title: varchar("title", { length: 255 }),
+    synopsis: text("synopsis"),
+    releaseYear: int("releaseYear"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => ({
+    animeSeasonNumber: uniqueIndex("seasons_anime_id_number_idx").on(table.animeId, table.seasonNumber),
+  }),
+);
+
+/** Episodes hold metadata and only an administrator-provided licensed source URL. */
+export const episodes = mysqlTable(
+  "episodes",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    seasonId: int("seasonId").notNull().references(() => seasons.id, { onDelete: "cascade" }),
+    episodeNumber: int("episodeNumber").notNull(),
+    title: varchar("title", { length: 255 }).notNull(),
+    synopsis: text("synopsis"),
+    durationMinutes: int("durationMinutes"),
+    thumbnailUrl: varchar("thumbnailUrl", { length: 1000 }),
+    videoUrl: varchar("videoUrl", { length: 2000 }),
+    isPublished: boolean("isPublished").default(false).notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => ({
+    seasonEpisodeNumber: uniqueIndex("episodes_season_id_number_idx").on(table.seasonId, table.episodeNumber),
+  }),
+);
+
+/** User favorites are durable and scoped to the authenticated Manus user. */
+export const favorites = mysqlTable(
+  "favorites",
+  {
+    userId: int("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+    animeId: int("animeId").notNull().references(() => anime.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => ({
+    userAnime: primaryKey({ columns: [table.userId, table.animeId] }),
+  }),
+);
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
-
-// TODO: Add your tables here
+export type Anime = typeof anime.$inferSelect;
+export type InsertAnime = typeof anime.$inferInsert;
+export type Season = typeof seasons.$inferSelect;
+export type InsertSeason = typeof seasons.$inferInsert;
+export type Episode = typeof episodes.$inferSelect;
+export type InsertEpisode = typeof episodes.$inferInsert;
+export type Favorite = typeof favorites.$inferSelect;
