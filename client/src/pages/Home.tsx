@@ -106,13 +106,15 @@ function PosterCard({ anime, onSelect, saved, onToggleSaved }: { anime: Anime; o
 function Home() {
   const [, setLocation] = useLocation();
   const { user, isAuthenticated, loading, logout } = useAuth();
+  const utils = trpc.useUtils();
   const catalogQuery = trpc.catalog.list.useQuery({ limit: 100 });
+  const favoritesQuery = trpc.favorites.list.useQuery(undefined, { enabled: isAuthenticated, retry: false });
+  const favoriteMutation = trpc.favorites.toggle.useMutation({ onSuccess: () => { void utils.favorites.list.invalidate(); } });
   const [activeSlide, setActiveSlide] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeNav, setActiveNav] = useState("home");
-  const [saved, setSaved] = useState<string[]>([]);
   const [toast, setToast] = useState("");
 
   const animeCatalog = useMemo<Anime[]>(() => (catalogQuery.data ?? []).map((item) => ({
@@ -143,7 +145,8 @@ function Home() {
     const normalized = query.trim().toLowerCase();
     if (!normalized) return animeCatalog;
     return animeCatalog.filter((anime) => `${anime.title} ${anime.arabicTitle} ${anime.genre}`.toLowerCase().includes(normalized));
-  }, [query]);
+  }, [query, animeCatalog]);
+  const saved = useMemo(() => (favoritesQuery.data ?? []).map(item => String(item.anime.id)), [favoritesQuery.data]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setActiveSlide((index) => (index + 1) % visibleHeroSlides.length), 6500);
@@ -182,7 +185,11 @@ function Home() {
   };
   const toggleSaved = (id: string) => {
     const anime = animeCatalog.find((item) => item.id === id);
-    setSaved((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id]);
+    if (!isAuthenticated) {
+      setToast("سجّل الدخول لحفظ قائمتك ومزامنتها عبر أجهزتك");
+      return;
+    }
+    favoriteMutation.mutate({ animeId: Number(id) });
     if (anime) setToast(saved.includes(id) ? `أزيل «${anime.arabicTitle}» من قائمتك` : `أضيف «${anime.arabicTitle}» إلى قائمتك`);
   };
 
