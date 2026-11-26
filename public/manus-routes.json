@@ -2,6 +2,7 @@
   "routes": [
     { "path": "/", "title": "ANIME WORLD — الرئيسية" },
     { "path": "/anime/:slug", "title": "تفاصيل الأنمي" },
+    { "path": "/admin", "title": "لوحة الإدارة" },
     { "path": "/404", "title": "الصفحة غير موجودة" }
   ]
 }
