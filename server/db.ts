@@ -194,3 +194,33 @@ export async function createEpisode(values: InsertEpisode) {
   const rows = await db.select().from(episodes).where(and(eq(episodes.seasonId, values.seasonId), eq(episodes.episodeNumber, values.episodeNumber))).limit(1);
   return rows[0];
 }
+
+export async function updateSeason(id: number, values: Partial<InsertSeason>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(seasons).set(values).where(eq(seasons.id, id));
+  const rows = await db.select().from(seasons).where(eq(seasons.id, id)).limit(1);
+  return rows[0];
+}
+
+export async function deleteSeason(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.delete(seasons).where(eq(seasons.id, id));
+  return { success: true } as const;
+}
+
+export async function updateEpisode(id: number, values: Partial<InsertEpisode>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(episodes).set(values).where(eq(episodes.id, id));
+  const rows = await db.select().from(episodes).where(eq(episodes.id, id)).limit(1);
+  return rows[0];
+}
+
+export async function deleteEpisode(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.delete(episodes).where(eq(episodes.id, id));
+  return { success: true } as const;
+}

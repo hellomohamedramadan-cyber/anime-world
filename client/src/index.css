@@ -389,6 +389,29 @@ kbd { padding: 4px 6px; border: 1px solid var(--line-strong); border-radius: 3px
   .admin-intro p { max-width: 280px; line-height: 1.7; }
   .admin-stats > div { padding: 12px; }
   .admin-stats strong { font-size: 21px; }
-  .admin-card { padding: 16px; }
+.admin-card { padding: 16px; }
   .admin-form-grid { grid-template-columns: 1fr; gap: 12px; }
 }
+.admin-content-card { border-color: rgba(255,107,26,.25); }
+.admin-content-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.admin-subform { display: flex; flex-direction: column; gap: 13px; padding: 16px; border: 1px solid var(--line); border-radius: 5px; background: rgba(0,0,0,.12); }
+.admin-subform h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; color: var(--text); font-size: 14px; }
+.admin-subform h3 svg { color: var(--orange); }
+.admin-check { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+.admin-check input { accent-color: var(--orange); }
+.admin-seasons-list { display: flex; flex-direction: column; gap: 8px; margin-top: 17px; }
+.admin-season-block { border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+.admin-season-block.active { border-color: rgba(255,107,26,.4); }
+.admin-season-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: rgba(255,255,255,.025); }
+.admin-season-heading > button { display: flex; align-items: center; gap: 10px; color: var(--text); border: 0; background: none; cursor: pointer; text-align: right; }
+.admin-season-heading strong { font-size: 12px; }
+.admin-season-heading span { color: var(--muted); font-size: 10px; }
+.admin-episode-list { border-top: 1px solid var(--line); }
+.admin-episode-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.admin-episode-item:last-child { border-bottom: 0; }
+.admin-episode-item > span:nth-child(2) { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.admin-episode-item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 11px; }
+.admin-episode-item small { color: var(--muted); font-size: 9px; }
+.admin-episode-number { color: var(--orange); font: 700 14px 'Space Grotesk', sans-serif; }
+.admin-muted { margin: 0; color: var(--muted); font-size: 11px; }
+@media (max-width: 800px) { .admin-content-grid { grid-template-columns: 1fr; } }

@@ -2,7 +2,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { createAnime, createEpisode, createSeason, deleteAnime, getAnimeBySlug, listAnime, listFavorites, toggleFavorite, updateAnime } from "./db";
+import { createAnime, createEpisode, createSeason, deleteAnime, deleteEpisode, deleteSeason, getAnimeBySlug, listAnime, listFavorites, toggleFavorite, updateAnime, updateEpisode, updateSeason } from "./db";
 import { z } from "zod";
 
 export const appRouter = router({
@@ -33,6 +33,10 @@ export const appRouter = router({
     deleteAnime: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input }) => deleteAnime(input.id)),
     createSeason: adminProcedure.input(z.object({ animeId: z.number().int().positive(), seasonNumber: z.number().int().positive(), title: z.string().max(255).optional(), synopsis: z.string().optional(), releaseYear: z.number().int().optional() })).mutation(({ input }) => createSeason(input)),
     createEpisode: adminProcedure.input(z.object({ seasonId: z.number().int().positive(), episodeNumber: z.number().int().positive(), title: z.string().min(1).max(255), synopsis: z.string().optional(), durationMinutes: z.number().int().positive().optional(), thumbnailUrl: z.string().url().max(1000).optional(), videoUrl: z.string().url().max(2000).optional(), isPublished: z.boolean().optional() })).mutation(({ input }) => createEpisode(input)),
+    updateSeason: adminProcedure.input(z.object({ id: z.number().int().positive(), data: z.object({ seasonNumber: z.number().int().positive().optional(), title: z.string().max(255).nullable().optional(), synopsis: z.string().nullable().optional(), releaseYear: z.number().int().nullable().optional() }) })).mutation(({ input }) => updateSeason(input.id, input.data)),
+    deleteSeason: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input }) => deleteSeason(input.id)),
+    updateEpisode: adminProcedure.input(z.object({ id: z.number().int().positive(), data: z.object({ episodeNumber: z.number().int().positive().optional(), title: z.string().min(1).max(255).optional(), synopsis: z.string().nullable().optional(), durationMinutes: z.number().int().positive().nullable().optional(), thumbnailUrl: z.string().url().max(1000).nullable().optional(), videoUrl: z.string().url().max(2000).nullable().optional(), isPublished: z.boolean().optional() }) })).mutation(({ input }) => updateEpisode(input.id, input.data)),
+    deleteEpisode: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input }) => deleteEpisode(input.id)),
   }),
 });
 
