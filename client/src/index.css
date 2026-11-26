@@ -415,3 +415,32 @@ kbd { padding: 4px 6px; border: 1px solid var(--line-strong); border-radius: 3px
 .admin-episode-number { color: var(--orange); font: 700 14px 'Space Grotesk', sans-serif; }
 .admin-muted { margin: 0; color: var(--muted); font-size: 11px; }
 @media (max-width: 800px) { .admin-content-grid { grid-template-columns: 1fr; } }
+.my-list-page { min-height: 100vh; background: radial-gradient(circle at 82% 0%, rgba(255,107,26,.08), transparent 30rem), var(--bg); }
+.my-list-main { padding-top: 62px; padding-bottom: 100px; }
+.my-list-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+.my-list-heading h1 { margin: 8px 0 4px; font-size: clamp(34px, 5vw, 55px); letter-spacing: -.06em; }
+.my-list-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+.my-list-icon { color: var(--orange); opacity: .8; }
+.my-list-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 17px; }
+.my-list-card { overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: rgba(255,255,255,.025); transition: .25s ease; }
+.my-list-card:hover { border-color: rgba(255,107,26,.42); transform: translateY(-3px); }
+.my-list-image-wrap { position: relative; aspect-ratio: 2 / 2.85; background: var(--panel); overflow: hidden; }
+.my-list-image-wrap img { width: 100%; height: 100%; display: block; object-fit: cover; transition: .3s ease; }
+.my-list-card:hover .my-list-image-wrap img { transform: scale(1.04); }
+.my-list-placeholder { height: 100%; display: grid; place-items: center; color: var(--orange); background: radial-gradient(circle, rgba(255,107,26,.16), transparent 60%), var(--panel); }
+.my-list-play { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: #1a0d06; background: var(--orange); opacity: 0; transform: translate(-50%,-40%); transition: .25s ease; }
+.my-list-card:hover .my-list-play { opacity: 1; transform: translate(-50%,-50%); }
+.my-list-card-copy { padding: 12px; }
+.my-list-card-copy > div { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+.my-list-card-copy h2 { overflow: hidden; margin: 0; color: var(--text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.my-list-card-copy span { color: var(--orange-bright); font-size: 9px; white-space: nowrap; }
+.my-list-card-copy p { overflow: hidden; margin: 5px 0 6px; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.my-list-card-copy small { color: var(--faint); font: 10px 'Space Grotesk', sans-serif; }
+.my-list-empty, .my-list-state { min-height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--muted); text-align: center; }
+.my-list-empty { border: 1px dashed var(--line-strong); border-radius: 7px; padding: 30px; }
+.my-list-empty h2 { margin: 0; color: var(--text); font-size: 22px; }
+.my-list-empty p, .my-list-state p { max-width: 390px; margin: 0 0 8px; line-height: 1.8; font-size: 12px; }
+.my-list-state { min-height: 100vh; padding: 24px; background: var(--bg); }
+.my-list-state h1 { margin: 0; color: var(--text); font-size: 30px; }
+@media (max-width: 900px) { .my-list-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .my-list-main { padding-top: 40px; padding-bottom: 90px; } .my-list-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .my-list-card-copy { padding: 9px; } .my-list-card-copy h2 { font-size: 11px; } .my-list-card-copy p { font-size: 8px; } }

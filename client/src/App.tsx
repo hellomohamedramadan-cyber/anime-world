@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Admin from "./pages/Admin";
 import AnimeDetails from "./pages/AnimeDetails";
 import Home from "./pages/Home";
+import MyList from "./pages/MyList";
 
 function Router() {
   return (
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/anime/:slug" component={AnimeDetails} />
       <Route path="/admin" component={Admin} />
+      <Route path="/my-list" component={MyList} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
