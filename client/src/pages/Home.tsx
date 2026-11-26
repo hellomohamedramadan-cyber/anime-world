@@ -18,6 +18,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { startLogin } from "@/const";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 const ASSETS = {
   hero: "/manus-storage/async-images/y69mqPvHpzZOJ2j1sWtElh/image-1.webp",
@@ -129,6 +131,7 @@ function PosterCard({ anime, onSelect, saved, onToggleSaved }: { anime: Anime; o
 }
 
 function Home() {
+  const { user, isAuthenticated, loading, logout } = useAuth();
   const [activeSlide, setActiveSlide] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -162,6 +165,23 @@ function Home() {
   };
 
   const selectAnime = (anime: Anime) => setToast(`تم اختيار «${anime.arabicTitle}» — صفحة التفاصيل قيد الإعداد`);
+  const handleAuth = async () => {
+    if (loading) return;
+    if (!isAuthenticated) {
+      try {
+        startLogin();
+      } catch {
+        setToast("تعذر بدء تسجيل الدخول — تحقق من إعدادات OAuth");
+      }
+      return;
+    }
+    try {
+      await logout();
+      setToast("تم تسجيل الخروج بنجاح");
+    } catch {
+      setToast("تعذر تسجيل الخروج حالياً");
+    }
+  };
   const toggleSaved = (id: string) => {
     const anime = animeCatalog.find((item) => item.id === id);
     setSaved((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id]);
@@ -185,7 +205,7 @@ function Home() {
           </nav>
           <div className="header-actions">
             <button className="header-search" type="button" onClick={() => setSearchOpen(true)} aria-label="بحث"><Search size={18} /><span>ابحث عن أنمي...</span></button>
-            <button className="avatar-button" type="button" aria-label="الملف الشخصي" onClick={() => setToast("سجّل الدخول لمزامنة قائمتك عبر أجهزتك")}><UserRound size={18} /></button>
+            <button className={`avatar-button ${isAuthenticated ? "is-authenticated" : ""}`} type="button" aria-label={isAuthenticated ? "تسجيل الخروج" : "تسجيل الدخول أو إنشاء حساب"} title={isAuthenticated ? `تسجيل الخروج (${user?.name ?? user?.email ?? "الحساب"})` : "تسجيل الدخول أو إنشاء حساب"} onClick={handleAuth}><UserRound size={18} /></button>
           </div>
         </div>
       </header>
@@ -249,7 +269,7 @@ function Home() {
 
       {searchOpen && <div className="overlay-layer" role="dialog" aria-modal="true" aria-label="البحث"><div className="search-panel"><div className="panel-top"><span className="panel-label"><ListFilter size={16} /> بحث في المكتبة</span><button type="button" className="close-button" onClick={() => { setSearchOpen(false); setQuery(""); }} aria-label="إغلاق البحث"><X size={19} /></button></div><div className="search-input-wrap"><Search size={19} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="اكتب اسم الأنمي بالعربية أو الإنجليزية..." /><kbd>ESC</kbd></div><div className="search-results"><div className="results-header"><span>{query ? `${filteredAnime.length} نتائج` : "اقتراحات لك"}</span><span className="muted-label">أصلية · آمنة للمشاهدة</span></div>{filteredAnime.slice(0, 5).map((anime) => <button type="button" className="search-result" key={anime.id} onClick={() => { selectAnime(anime); setSearchOpen(false); }}><img src={anime.image} alt="" /><span><strong>{anime.arabicTitle}</strong><small>{anime.title} · {anime.genre}</small></span><Star size={13} fill="currentColor" /></button>)}{filteredAnime.length === 0 && <div className="empty-state">لا توجد نتائج — جرّب كلمة مختلفة</div>}</div></div></div>}
 
-      {menuOpen && <div className="overlay-layer menu-layer" role="dialog" aria-modal="true" aria-label="القائمة"><div className="menu-panel"><div className="panel-top"><span className="brand-word">ANIME <b>WORLD</b></span><button type="button" className="close-button" onClick={() => setMenuOpen(false)} aria-label="إغلاق القائمة"><X size={19} /></button></div><div className="menu-intro"><span className="section-eyebrow">استكشف بلا حدود</span><h2>كل حكاية<br /><em>تبدأ من هنا.</em></h2></div><div className="menu-links"><button type="button" onClick={() => scrollTo("home")}><HomeIcon size={17} /> الرئيسية <ChevronLeft size={15} /></button><button type="button" onClick={() => scrollTo("latest")}><Zap size={17} /> أحدث الإضافات <ChevronLeft size={15} /></button><button type="button" onClick={() => scrollTo("airing")}><CalendarDays size={17} /> يعرض الآن <ChevronLeft size={15} /></button><button type="button" onClick={() => setToast("سجّل الدخول لإنشاء قائمة مشاهدة")}><Heart size={17} /> قائمتي <ChevronLeft size={15} /></button></div><div className="menu-footer"><Clock3 size={15} /> بيانات تجريبية — لا يوجد بث فيديو مضمّن</div></div></div>}
+      {menuOpen && <div className="overlay-layer menu-layer" role="dialog" aria-modal="true" aria-label="القائمة"><div className="menu-panel"><div className="panel-top"><span className="brand-word">ANIME <b>WORLD</b></span><button type="button" className="close-button" onClick={() => setMenuOpen(false)} aria-label="إغلاق القائمة"><X size={19} /></button></div><div className="menu-intro"><span className="section-eyebrow">استكشف بلا حدود</span><h2>كل حكاية<br /><em>تبدأ من هنا.</em></h2></div><div className="menu-links"><button type="button" onClick={() => scrollTo("home")}><HomeIcon size={17} /> الرئيسية <ChevronLeft size={15} /></button><button type="button" onClick={() => scrollTo("latest")}><Zap size={17} /> أحدث الإضافات <ChevronLeft size={15} /></button><button type="button" onClick={() => scrollTo("airing")}><CalendarDays size={17} /> يعرض الآن <ChevronLeft size={15} /></button><button type="button" onClick={() => isAuthenticated ? handleAuth() : startLogin()}><UserRound size={17} /> {isAuthenticated ? "تسجيل الخروج" : "تسجيل الدخول / إنشاء حساب"} <ChevronLeft size={15} /></button><button type="button" onClick={() => isAuthenticated ? setToast("ستتم مزامنة قائمتك مع حسابك") : setToast("سجّل الدخول لإنشاء قائمة مشاهدة")}><Heart size={17} /> قائمتي <ChevronLeft size={15} /></button></div><div className="menu-footer"><Clock3 size={15} /> {isAuthenticated ? `متصل${user?.name ? ` باسم ${user.name}` : ""}` : "سجّل الدخول لمزامنة قائمتك عبر أجهزتك"}</div></div></div>}
       {toast && <div className="toast-message" role="status"><span className="toast-check">✓</span>{toast}</div>}
     </div>
   );
