@@ -57,6 +57,7 @@ export default function AnimeDetails() {
   const detailQuery = trpc.catalog.bySlug.useQuery({ slug }, { enabled: Boolean(slug), retry: false });
   const [activeSeasonId, setActiveSeasonId] = useState<number | null>(null);
   const [activeEpisode, setActiveEpisode] = useState<Episode | null>(null);
+  const [playerError, setPlayerError] = useState(false);
 
   const detail = detailQuery.data;
   const activeSeason = useMemo(() => {
@@ -81,6 +82,11 @@ export default function AnimeDetails() {
   }
 
   const genres = parseGenres(detail.genres);
+  const openEpisode = (episode: Episode) => {
+    setPlayerError(false);
+    setActiveEpisode(episode);
+  };
+
   return (
     <div className="details-page" dir="rtl">
       <div className="details-backdrop" style={{ backgroundImage: detail.bannerUrl ? `url(${detail.bannerUrl})` : undefined }} />
@@ -109,12 +115,12 @@ export default function AnimeDetails() {
           <div className="section-heading"><div><span className="section-eyebrow">المحتوى المتاح</span><h2>المواسم والحلقات</h2></div><span className="details-count">{detail.seasons.reduce((total, season) => total + season.episodes.length, 0)} حلقة</span></div>
           {detail.seasons.length === 0 ? <div className="details-empty"><Sparkles size={22} /><p>لم تتم إضافة مواسم أو حلقات لهذا الأنمي بعد.</p></div> : <>
             <div className="season-tabs">{detail.seasons.map(season => <button key={season.id} type="button" className={activeSeason?.id === season.id ? "active" : ""} onClick={() => setActiveSeasonId(season.id)}>الموسم {season.seasonNumber}{season.title ? ` — ${season.title}` : ""}</button>)}</div>
-            {activeSeason && <div className="episodes-list">{activeSeason.episodes.length === 0 ? <div className="details-empty"><p>لا توجد حلقات في هذا الموسم بعد.</p></div> : activeSeason.episodes.map(episode => <EpisodeRow key={episode.id} episode={episode} onPlay={setActiveEpisode} />)}</div>}
+            {activeSeason && <div className="episodes-list">{activeSeason.episodes.length === 0 ? <div className="details-empty"><p>لا توجد حلقات في هذا الموسم بعد.</p></div> : activeSeason.episodes.map(episode => <EpisodeRow key={episode.id} episode={episode} onPlay={openEpisode} />)}</div>}
           </>}
         </section>
       </main>
 
-      {activeEpisode?.videoUrl && activeEpisode.isPublished && <div className="video-overlay" role="dialog" aria-modal="true" aria-label="مشغل الفيديو"><div className="video-panel"><div className="video-panel-top"><strong>{activeEpisode.title}</strong><button type="button" className="close-button" onClick={() => setActiveEpisode(null)} aria-label="إغلاق المشغل">×</button></div><video controls autoPlay src={activeEpisode.videoUrl} className="licensed-video" /></div></div>}
+      {activeEpisode?.videoUrl && activeEpisode.isPublished && <div className="video-overlay" role="dialog" aria-modal="true" aria-label="مشغل الفيديو"><div className="video-panel"><div className="video-panel-top"><strong>{activeEpisode.title}</strong><button type="button" className="close-button" onClick={() => setActiveEpisode(null)} aria-label="إغلاق المشغل">×</button></div>{playerError ? <div className="video-error"><Play size={24} /><strong>تعذر تشغيل مصدر الفيديو</strong><p>تحقق من صلاحية الرابط المرخص أو جرّب لاحقاً.</p><button type="button" className="secondary-button" onClick={() => setPlayerError(false)}>إعادة المحاولة</button></div> : <video controls autoPlay preload="metadata" playsInline poster={detail.posterUrl ?? undefined} src={activeEpisode.videoUrl} className="licensed-video" onError={() => setPlayerError(true)} />}</div></div>}
     </div>
   );
 }
