@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
+import { useLocation } from "wouter";
 
 const ASSETS = {
   hero: "/manus-storage/async-images/y69mqPvHpzZOJ2j1sWtElh/image-1.webp",
@@ -30,6 +32,7 @@ const ASSETS = {
 
 type Anime = {
   id: string;
+  slug: string;
   title: string;
   arabicTitle: string;
   genre: string;
@@ -41,45 +44,15 @@ type Anime = {
   accent?: string;
 };
 
-const animeCatalog: Anime[] = [
-  { id: "neon-ronin", title: "Neon Ronin", arabicTitle: "رونين نيون", genre: "أكشن · خيال علمي", year: "2026", episodes: "12 حلقة", score: "9.2", status: "مكتمل", image: ASSETS.ronin, accent: "orange" },
-  { id: "lunar-bloom", title: "Lunar Bloom", arabicTitle: "زهرة القمر", genre: "دراما · فانتازيا", year: "2026", episodes: "8 حلقات", score: "8.9", status: "مستمر", image: ASSETS.lunar, accent: "violet" },
-  { id: "void-runners", title: "Void Runners", arabicTitle: "عدّاؤو الفراغ", genre: "مغامرة · سباق", year: "2026", episodes: "24 حلقة", score: "9.0", status: "مستمر", image: ASSETS.void, accent: "orange" },
-  { id: "orbit-zero", title: "Orbit Zero", arabicTitle: "مدار الصفر", genre: "غموض · فضاء", year: "2025", episodes: "10 حلقات", score: "8.7", status: "مكتمل", image: ASSETS.hero, accent: "blue" },
-  { id: "afterglow", title: "Afterglow Protocol", arabicTitle: "بروتوكول الشفق", genre: "إثارة · سايبربانك", year: "2026", episodes: "6 حلقات", score: "8.5", status: "مستمر", image: ASSETS.ronin, accent: "orange" },
-  { id: "paper-sky", title: "Paper Sky", arabicTitle: "سماء من ورق", genre: "شريحة من الحياة", year: "2025", episodes: "13 حلقة", score: "8.4", status: "مكتمل", image: ASSETS.lunar, accent: "violet" },
-  { id: "signal-9", title: "Signal 09", arabicTitle: "الإشارة 09", genre: "خيال علمي · لغز", year: "2026", episodes: "5 حلقات", score: "8.8", status: "مستمر", image: ASSETS.void, accent: "blue" },
-];
-
-const heroSlides = [
-  {
-    id: "hero-1",
-    label: "ANIME WORLD ORIGINAL",
-    title: "المدينة التي لا تنام",
-    english: "NEON RONIN",
-    description: "حين ينطفئ آخر ضوء في المدينة، يبدأ رونين نيون مطاردة الحقيقة بين الأزقة الممطرة.",
-    meta: "2026  •  12 حلقة  •  4K",
-    image: ASSETS.hero,
-  },
-  {
-    id: "hero-2",
-    label: "اختيار المحررين",
-    title: "زهرة القمر",
-    english: "LUNAR BLOOM",
-    description: "حكاية هادئة عن نجوم بعيدة وفتاة تبحث عن صوتها وسط حديقة لا تنام.",
-    meta: "2026  •  مستمر  •  8.9",
-    image: ASSETS.lunar,
-  },
-  {
-    id: "hero-3",
-    label: "الأكثر مشاهدة هذا الأسبوع",
-    title: "عدّاؤو الفراغ",
-    english: "VOID RUNNERS",
-    description: "سباق بلا حدود عبر مدن معلقة في الفراغ، حيث كل منعطف يغير قواعد اللعبة.",
-    meta: "2026  •  24 حلقة  •  9.0",
-    image: ASSETS.void,
-  },
-];
+const fallbackHero = {
+  id: "empty-hero",
+  label: "ANIME WORLD",
+  title: "اكتشف عالمك القادم",
+  english: "YOUR NEXT STORY",
+  description: "ستظهر الأعمال المضافة من لوحة الإدارة هنا. لا توجد عناوين منشورة في الكتالوج حالياً.",
+  meta: "بانتظار أول إضافة موثقة",
+  image: ASSETS.hero,
+};
 
 const navItems = [
   { id: "home", label: "الرئيسية", icon: HomeIcon },
@@ -131,16 +104,41 @@ function PosterCard({ anime, onSelect, saved, onToggleSaved }: { anime: Anime; o
 }
 
 function Home() {
+  const [, setLocation] = useLocation();
   const { user, isAuthenticated, loading, logout } = useAuth();
+  const catalogQuery = trpc.catalog.list.useQuery({ limit: 100 });
   const [activeSlide, setActiveSlide] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeNav, setActiveNav] = useState("home");
-  const [saved, setSaved] = useState<string[]>(["lunar-bloom"]);
+  const [saved, setSaved] = useState<string[]>([]);
   const [toast, setToast] = useState("");
 
-  const currentHero = heroSlides[activeSlide];
+  const animeCatalog = useMemo<Anime[]>(() => (catalogQuery.data ?? []).map((item) => ({
+    id: String(item.id),
+    slug: item.slug,
+    title: item.title,
+    arabicTitle: item.title,
+    genre: item.genres || "تصنيف غير محدد",
+    year: item.releaseYear ? String(item.releaseYear) : "—",
+    episodes: "الحلقات من صفحة التفاصيل",
+    score: "—",
+    status: item.status === "ongoing" ? "مستمر" : item.status === "completed" ? "مكتمل" : "قادم",
+    image: item.posterUrl || ASSETS.hero,
+  })), [catalogQuery.data]);
+  const heroSlides = useMemo(() => animeCatalog.slice(0, 3).map((anime, index) => ({
+    id: `hero-${anime.id}`,
+    label: index === 0 ? "آخر إضافة موثقة" : "من الكتالوج",
+    title: anime.arabicTitle,
+    english: anime.title,
+    description: "اعرف المزيد عن هذا العمل وتفاصيل مواسمه وحلقاته من صفحة التفاصيل.",
+    meta: `${anime.year}  •  ${anime.status}`,
+    image: anime.image,
+    slug: anime.slug,
+  })), [animeCatalog]);
+  const visibleHeroSlides = heroSlides.length > 0 ? heroSlides : [fallbackHero];
+  const currentHero = visibleHeroSlides[activeSlide % visibleHeroSlides.length];
   const filteredAnime = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     if (!normalized) return animeCatalog;
@@ -148,9 +146,9 @@ function Home() {
   }, [query]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setActiveSlide((index) => (index + 1) % heroSlides.length), 6500);
+    const timer = window.setInterval(() => setActiveSlide((index) => (index + 1) % visibleHeroSlides.length), 6500);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [visibleHeroSlides.length]);
 
   useEffect(() => {
     if (!toast) return;
@@ -164,7 +162,7 @@ function Home() {
     setMenuOpen(false);
   };
 
-  const selectAnime = (anime: Anime) => setToast(`تم اختيار «${anime.arabicTitle}» — صفحة التفاصيل قيد الإعداد`);
+  const selectAnime = (anime: Anime) => setLocation(`/anime/${anime.slug}`);
   const handleAuth = async () => {
     if (loading) return;
     if (!isAuthenticated) {
@@ -220,7 +218,7 @@ function Home() {
               <p className="hero-english">{currentHero.english}</p>
               <h1>{currentHero.title}</h1>
               <p className="hero-description">{currentHero.description}</p>
-              <div className="hero-meta"><span>{currentHero.meta}</span><span className="hero-rating"><Star size={13} fill="currentColor" /> 9.2</span></div>
+              <div className="hero-meta"><span>{currentHero.meta}</span><span className="hero-rating">بيانات من الإدارة</span></div>
               <div className="hero-actions">
                 <button className="primary-button" type="button" onClick={() => setToast(`تشغيل العرض التجريبي لـ «${currentHero.title}»`)}><Play size={17} fill="currentColor" /> ابدأ المشاهدة</button>
                 <button className="secondary-button" type="button" onClick={() => setToast("أضيف العرض إلى قائمة المشاهدة")}><Bookmark size={17} /> قائمتي</button>
@@ -228,9 +226,9 @@ function Home() {
             </div>
             <div className="hero-controls">
               <div className="slider-dots" aria-label="شرائح العرض">
-                {heroSlides.map((slide, index) => <button key={slide.id} className={activeSlide === index ? "active" : ""} onClick={() => setActiveSlide(index)} type="button" aria-label={`الشريحة ${index + 1}`} />)}
+                {visibleHeroSlides.map((slide, index) => <button key={slide.id} className={activeSlide % visibleHeroSlides.length === index ? "active" : ""} onClick={() => setActiveSlide(index)} type="button" aria-label={`الشريحة ${index + 1}`} />)}
               </div>
-              <div className="slider-arrows"><button type="button" onClick={() => setActiveSlide((activeSlide + 1) % heroSlides.length)} aria-label="العرض التالي"><ChevronRight size={18} /></button><button type="button" onClick={() => setActiveSlide((activeSlide - 1 + heroSlides.length) % heroSlides.length)} aria-label="العرض السابق"><ChevronLeft size={18} /></button></div>
+              <div className="slider-arrows"><button type="button" onClick={() => setActiveSlide((activeSlide + 1) % visibleHeroSlides.length)} aria-label="العرض التالي"><ChevronRight size={18} /></button><button type="button" onClick={() => setActiveSlide((activeSlide - 1 + visibleHeroSlides.length) % visibleHeroSlides.length)} aria-label="العرض السابق"><ChevronLeft size={18} /></button></div>
             </div>
           </div>
         </section>
@@ -238,20 +236,20 @@ function Home() {
         <section className="shell section-block" id="latest">
           <SectionHeading eyebrow="مختارات جديدة" title="أحدث الإضافات" onViewAll={() => setToast("أنت تتصفح أحدث الإضافات حالياً")} />
           <div className="poster-scroller">{filteredAnime.slice(0, 5).map((anime) => <PosterCard key={anime.id} anime={anime} onSelect={selectAnime} saved={saved.includes(anime.id)} onToggleSaved={toggleSaved} />)}</div>
-          {query && filteredAnime.length === 0 && <div className="empty-state">لم نجد عناوين مطابقة لـ «{query}»</div>}
+          {filteredAnime.length === 0 && <div className="empty-state">{query ? `لم نجد عناوين مطابقة لـ «${query}»` : catalogQuery.isLoading ? "جارٍ تحميل الكتالوج..." : "لا توجد أعمال منشورة في الكتالوج حالياً."}</div>}
         </section>
 
         <section className="shell section-block compact-top" id="popular">
           <SectionHeading eyebrow="لا تفوّت الترند" title="الأكثر مشاهدة" onViewAll={() => setToast("هذه هي القائمة الأكثر مشاهدة هذا الأسبوع")} />
           <div className="ranked-grid">
-            {animeCatalog.slice(0, 4).map((anime, index) => <button className="ranked-card" key={anime.id} type="button" onClick={() => selectAnime(anime)}><span className="rank-number">0{index + 1}</span><img src={anime.image} alt="" loading="lazy" /><span className="ranked-copy"><strong>{anime.arabicTitle}</strong><small>{anime.genre}</small><span className="ranked-score"><Star size={11} fill="currentColor" /> {anime.score} <i /> {index + 1 === 1 ? "١٫٢م مشاهدة" : `${980 - index * 120} ألف مشاهدة`}</span></span><ChevronLeft className="rank-arrow" size={17} /></button>)}
+            {animeCatalog.length === 0 ? <div className="empty-state">ستظهر الأعمال الأكثر مشاهدة بعد إضافة بيانات الكتالوج.</div> : animeCatalog.slice(0, 4).map((anime, index) => <button className="ranked-card" key={anime.id} type="button" onClick={() => selectAnime(anime)}><span className="rank-number">0{index + 1}</span><img src={anime.image} alt="" loading="lazy" /><span className="ranked-copy"><strong>{anime.arabicTitle}</strong><small>{anime.genre}</small><span className="ranked-score">بيانات العمل من الإدارة</span></span><ChevronLeft className="rank-arrow" size={17} /></button>)}
           </div>
         </section>
 
         <section className="shell section-block compact-top" id="airing">
           <SectionHeading eyebrow="حلقة جديدة كل أسبوع" title="يعرض الآن" onViewAll={() => setToast("تابع جدول العرض الأسبوعي قريباً")} />
           <div className="airing-list">
-            {animeCatalog.filter((anime) => anime.status === "مستمر").slice(0, 3).map((anime, index) => <button className="airing-row" type="button" key={anime.id} onClick={() => selectAnime(anime)}><div className="airing-thumb"><img src={anime.image} alt="" loading="lazy" /><span><Play size={12} fill="currentColor" /></span></div><div className="airing-copy"><strong>{anime.arabicTitle}</strong><span>{anime.title} <i /> {anime.genre}</span></div><div className="airing-episode"><b>الحلقة {index + 5}</b><small>منذ {index + 1} يوم</small></div><div className="live-pill"><span /> يعرض الآن</div><ChevronLeft className="airing-arrow" size={17} /></button>)}
+            {animeCatalog.filter((anime) => anime.status === "مستمر").length === 0 ? <div className="empty-state">لا توجد أعمال مستمرة منشورة حالياً.</div> : animeCatalog.filter((anime) => anime.status === "مستمر").slice(0, 3).map((anime) => <button className="airing-row" type="button" key={anime.id} onClick={() => selectAnime(anime)}><div className="airing-thumb"><img src={anime.image} alt="" loading="lazy" /><span><Play size={12} fill="currentColor" /></span></div><div className="airing-copy"><strong>{anime.arabicTitle}</strong><span>{anime.title} <i /> {anime.genre}</span></div><div className="airing-episode"><b>مستمر</b><small>افتح صفحة التفاصيل</small></div><div className="live-pill"><span /> يعرض الآن</div><ChevronLeft className="airing-arrow" size={17} /></button>)}
           </div>
         </section>
 
