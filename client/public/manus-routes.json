@@ -1,1 +1,9 @@
-{"routes":[{"path":"/","title":"ANIME WORLD"},{"path":"/404","title":"غير موجود"}]}
+{
+  "routes": [
+    { "path": "/", "title": "ANIME WORLD — الرئيسية" },
+    { "path": "/anime/:slug", "title": "تفاصيل الأنمي" },
+    { "path": "/admin", "title": "لوحة الإدارة" },
+    { "path": "/my-list", "title": "قائمتي" },
+    { "path": "/404", "title": "الصفحة غير موجودة" }
+  ]
+}
