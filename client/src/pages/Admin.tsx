@@ -57,9 +57,11 @@ export default function Admin() {
   const createSeasonMutation = trpc.admin.createSeason.useMutation({ onSuccess: () => { void utils.admin.bySlug.invalidate({ slug: selectedAnimeSlug }); setSeasonForm(emptySeason); setNotice("تمت إضافة الموسم"); } });
   const updateSeasonMutation = trpc.admin.updateSeason.useMutation({ onSuccess: () => { void utils.admin.bySlug.invalidate({ slug: selectedAnimeSlug }); setSeasonForm(emptySeason); setSeasonEditingId(null); setNotice("تم حفظ تعديل الموسم"); } });
   const deleteSeasonMutation = trpc.admin.deleteSeason.useMutation({ onSuccess: () => { void utils.admin.bySlug.invalidate({ slug: selectedAnimeSlug }); setNotice("تم نقل الموسم إلى السلة"); } });
+  const seasonStatusMutation = trpc.admin.setSeasonStatus.useMutation({ onSuccess: () => { void utils.admin.bySlug.invalidate({ slug: selectedAnimeSlug }); setNotice("تم تحديث حالة الموسم"); } });
   const createEpisodeMutation = trpc.admin.createEpisode.useMutation({ onSuccess: () => { void utils.admin.bySlug.invalidate({ slug: selectedAnimeSlug }); setEpisodeForm(emptyEpisode); setNotice("تمت إضافة الحلقة"); } });
   const updateEpisodeMutation = trpc.admin.updateEpisode.useMutation({ onSuccess: () => { void utils.admin.bySlug.invalidate({ slug: selectedAnimeSlug }); setEpisodeForm(emptyEpisode); setEpisodeEditingId(null); setNotice("تم حفظ تعديل الحلقة"); } });
   const deleteEpisodeMutation = trpc.admin.deleteEpisode.useMutation({ onSuccess: () => { void utils.admin.bySlug.invalidate({ slug: selectedAnimeSlug }); setNotice("تم نقل الحلقة إلى السلة"); } });
+  const episodeStatusMutation = trpc.admin.setEpisodeStatus.useMutation({ onSuccess: () => { void utils.admin.bySlug.invalidate({ slug: selectedAnimeSlug }); setNotice("تم تحديث حالة الحلقة"); } });
   const saving = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending || uploadMutation.isPending || createSeasonMutation.isPending || updateSeasonMutation.isPending || deleteSeasonMutation.isPending || createEpisodeMutation.isPending || updateEpisodeMutation.isPending || deleteEpisodeMutation.isPending;
 
   useEffect(() => {
