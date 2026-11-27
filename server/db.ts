@@ -121,7 +121,7 @@ export async function getAnimeBySlug(slug: string, includeUnpublished = false) {
     .orderBy(asc(seasons.seasonNumber));
   const seasonIds = animeSeasons.map(season => season.id);
   const animeEpisodes = seasonIds.length
-    ? await db.select().from(episodes).where(includeUnpublished ? or(...seasonIds.map(id => eq(episodes.seasonId, id))) : and(eq(episodes.contentStatus, "published"), or(...seasonIds.map(id => eq(episodes.seasonId, id))))).orderBy(asc(episodes.episodeNumber))
+    ? await db.select().from(episodes).where(includeUnpublished ? or(...seasonIds.map(id => eq(episodes.seasonId, id))) : and(eq(episodes.isPublished, true), eq(episodes.contentStatus, "published"), or(...seasonIds.map(id => eq(episodes.seasonId, id))))).orderBy(asc(episodes.episodeNumber))
     : [];
 
   return {
@@ -164,7 +164,8 @@ export async function toggleFavorite(userId: number, animeId: number) {
 export async function createAnime(values: InsertAnime) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
-  await db.insert(anime).values(values);
+  const normalized = { ...values, contentStatus: values.contentStatus ?? (values.isPublished === false ? "hidden" : "published") };
+  await db.insert(anime).values(normalized);
   const rows = await db.select().from(anime).where(eq(anime.slug, values.slug)).limit(1);
   return rows[0];
 }
@@ -172,7 +173,8 @@ export async function createAnime(values: InsertAnime) {
 export async function updateAnime(id: number, values: Partial<InsertAnime>) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
-  await db.update(anime).set(values).where(eq(anime.id, id));
+  const normalized: Partial<InsertAnime> = values.contentStatus === undefined && values.isPublished !== undefined ? { ...values, contentStatus: (values.isPublished ? "published" : "hidden") as ContentStatus } : values;
+  await db.update(anime).set(normalized).where(eq(anime.id, id));
   const rows = await db.select().from(anime).where(eq(anime.id, id)).limit(1);
   return rows[0];
 }
@@ -211,7 +213,8 @@ export async function createSeason(values: InsertSeason) {
 export async function createEpisode(values: InsertEpisode) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
-  await db.insert(episodes).values(values);
+  const normalized = { ...values, contentStatus: values.contentStatus ?? (values.isPublished ? "published" : "draft") };
+  await db.insert(episodes).values(normalized);
   const rows = await db.select().from(episodes).where(and(eq(episodes.seasonId, values.seasonId), eq(episodes.episodeNumber, values.episodeNumber))).limit(1);
   return rows[0];
 }
@@ -248,7 +251,8 @@ export async function permanentlyDeleteSeason(id: number) {
 export async function updateEpisode(id: number, values: Partial<InsertEpisode>) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
-  await db.update(episodes).set(values).where(eq(episodes.id, id));
+  const normalized: Partial<InsertEpisode> = values.contentStatus === undefined && values.isPublished !== undefined ? { ...values, contentStatus: (values.isPublished ? "published" : "hidden") as ContentStatus } : values;
+  await db.update(episodes).set(normalized).where(eq(episodes.id, id));
   const rows = await db.select().from(episodes).where(eq(episodes.id, id)).limit(1);
   return rows[0];
 }
