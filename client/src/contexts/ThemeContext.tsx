@@ -24,7 +24,9 @@ export function ThemeProvider({
   const [theme, setTheme] = useState<Theme>(() => {
     if (switchable) {
       const stored = localStorage.getItem("theme");
-      return (stored as Theme) || defaultTheme;
+      if (stored === "light" || stored === "dark") return stored;
+      const hour = new Date().getHours();
+      return hour >= 7 && hour < 19 ? "light" : "dark";
     }
     return defaultTheme;
   });

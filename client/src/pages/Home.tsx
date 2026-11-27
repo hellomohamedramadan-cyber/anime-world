@@ -11,17 +11,20 @@ import {
   Home as HomeIcon,
   ListFilter,
   Menu,
+  Moon,
   Play,
   Search,
   Star,
   UserRound,
   X,
   Zap,
+  Sun,
 } from "lucide-react";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
+import { useTheme } from "@/contexts/ThemeContext";
 
 const ASSETS = {
   hero: "/manus-storage/async-images/y69mqPvHpzZOJ2j1sWtElh/image-1.webp",
@@ -104,6 +107,7 @@ function PosterCard({ anime, onSelect, saved, onToggleSaved }: { anime: Anime; o
 }
 
 function Home() {
+  const { theme, toggleTheme } = useTheme();
   const [, setLocation] = useLocation();
   const { user, isAuthenticated, loading, logout } = useAuth();
   const utils = trpc.useUtils();
@@ -209,6 +213,7 @@ function Home() {
             {navItems.slice(0, 3).map((item) => <button key={item.id} className={activeNav === item.id ? "active" : ""} type="button" onClick={() => scrollTo(item.id === "home" ? "home" : item.id)}>{item.label}</button>)}
           </nav>
           <div className="header-actions">
+            <button className="icon-button" type="button" onClick={() => toggleTheme?.()} aria-label={theme === "dark" ? "تفعيل ألوان الصباح" : "تفعيل ألوان المساء"} title={theme === "dark" ? "ألوان الصباح" : "ألوان المساء"}>{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}</button>
             <button className="header-search" type="button" onClick={() => setSearchOpen(true)} aria-label="بحث"><Search size={18} /><span>ابحث عن أنمي...</span></button>
             <button className={`avatar-button ${isAuthenticated ? "is-authenticated" : ""}`} type="button" aria-label={isAuthenticated ? "تسجيل الخروج" : "تسجيل الدخول أو إنشاء حساب"} title={isAuthenticated ? `تسجيل الخروج (${user?.name ?? user?.email ?? "الحساب"})` : "تسجيل الدخول أو إنشاء حساب"} onClick={handleAuth}><UserRound size={18} /></button>
           </div>
