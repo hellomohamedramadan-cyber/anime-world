@@ -88,12 +88,16 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-export async function listAnime(options?: { query?: string; status?: "ongoing" | "completed" | "upcoming"; limit?: number; includeUnpublished?: boolean }) {
+export type ContentStatus = "published" | "hidden" | "draft" | "archived" | "trash";
+
+export async function listAnime(options?: { query?: string; status?: "ongoing" | "completed" | "upcoming"; contentStatus?: ContentStatus; limit?: number; includeUnpublished?: boolean; includeTrash?: boolean }) {
   const db = await getDb();
   if (!db) return [];
 
   const conditions = [];
-  if (!options?.includeUnpublished) conditions.push(eq(anime.isPublished, true));
+  if (!options?.includeUnpublished) conditions.push(and(eq(anime.isPublished, true), eq(anime.contentStatus, "published")));
+  if (!options?.includeTrash && !options?.contentStatus) conditions.push(eq(anime.contentStatus, "published"));
+  if (options?.contentStatus) conditions.push(eq(anime.contentStatus, options.contentStatus));
   if (options?.status) conditions.push(eq(anime.status, options.status));
   if (options?.query?.trim()) {
     const query = `%${options.query.trim()}%`;
@@ -109,15 +113,15 @@ export async function listAnime(options?: { query?: string; status?: "ongoing" |
 export async function getAnimeBySlug(slug: string, includeUnpublished = false) {
   const db = await getDb();
   if (!db) return undefined;
-  const rows = await db.select().from(anime).where(includeUnpublished ? eq(anime.slug, slug) : and(eq(anime.slug, slug), eq(anime.isPublished, true))).limit(1);
+  const rows = await db.select().from(anime).where(includeUnpublished ? eq(anime.slug, slug) : and(eq(anime.slug, slug), eq(anime.isPublished, true), eq(anime.contentStatus, "published"))).limit(1);
   if (!rows[0]) return undefined;
 
   const animeSeasons = await db.select().from(seasons)
-    .where(eq(seasons.animeId, rows[0].id))
+    .where(includeUnpublished ? eq(seasons.animeId, rows[0].id) : and(eq(seasons.animeId, rows[0].id), eq(seasons.contentStatus, "published")))
     .orderBy(asc(seasons.seasonNumber));
   const seasonIds = animeSeasons.map(season => season.id);
   const animeEpisodes = seasonIds.length
-    ? await db.select().from(episodes).where(or(...seasonIds.map(id => eq(episodes.seasonId, id)))).orderBy(asc(episodes.episodeNumber))
+    ? await db.select().from(episodes).where(includeUnpublished ? or(...seasonIds.map(id => eq(episodes.seasonId, id))) : and(eq(episodes.contentStatus, "published"), or(...seasonIds.map(id => eq(episodes.seasonId, id))))).orderBy(asc(episodes.episodeNumber))
     : [];
 
   return {
@@ -176,8 +180,24 @@ export async function updateAnime(id: number, values: Partial<InsertAnime>) {
 export async function deleteAnime(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
+  await db.update(anime).set({ isPublished: false, contentStatus: "trash", deletedAt: new Date() }).where(eq(anime.id, id));
+  return { success: true, softDeleted: true } as const;
+}
+
+export async function setAnimeStatus(id: number, contentStatus: ContentStatus) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(anime).set({ contentStatus, isPublished: contentStatus === "published", deletedAt: contentStatus === "trash" ? new Date() : null }).where(eq(anime.id, id));
+  return db.select().from(anime).where(eq(anime.id, id)).limit(1).then(rows => rows[0]);
+}
+
+export async function restoreAnime(id: number) { return setAnimeStatus(id, "published"); }
+
+export async function permanentlyDeleteAnime(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
   await db.delete(anime).where(eq(anime.id, id));
-  return { success: true } as const;
+  return { success: true, permanent: true } as const;
 }
 
 export async function createSeason(values: InsertSeason) {
@@ -207,8 +227,22 @@ export async function updateSeason(id: number, values: Partial<InsertSeason>) {
 export async function deleteSeason(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
+  await db.update(seasons).set({ contentStatus: "trash", deletedAt: new Date() }).where(eq(seasons.id, id));
+  return { success: true, softDeleted: true } as const;
+}
+
+export async function setSeasonStatus(id: number, contentStatus: ContentStatus) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(seasons).set({ contentStatus, deletedAt: contentStatus === "trash" ? new Date() : null }).where(eq(seasons.id, id));
+  return db.select().from(seasons).where(eq(seasons.id, id)).limit(1).then(rows => rows[0]);
+}
+
+export async function permanentlyDeleteSeason(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
   await db.delete(seasons).where(eq(seasons.id, id));
-  return { success: true } as const;
+  return { success: true, permanent: true } as const;
 }
 
 export async function updateEpisode(id: number, values: Partial<InsertEpisode>) {
@@ -222,6 +256,27 @@ export async function updateEpisode(id: number, values: Partial<InsertEpisode>) 
 export async function deleteEpisode(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
+  await db.update(episodes).set({ isPublished: false, contentStatus: "trash", deletedAt: new Date() }).where(eq(episodes.id, id));
+  return { success: true, softDeleted: true } as const;
+}
+
+export async function setEpisodeStatus(id: number, contentStatus: ContentStatus) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(episodes).set({ contentStatus, isPublished: contentStatus === "published", deletedAt: contentStatus === "trash" ? new Date() : null }).where(eq(episodes.id, id));
+  return db.select().from(episodes).where(eq(episodes.id, id)).limit(1).then(rows => rows[0]);
+}
+
+export async function permanentlyDeleteEpisode(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
   await db.delete(episodes).where(eq(episodes.id, id));
-  return { success: true } as const;
+  return { success: true, permanent: true } as const;
+}
+
+export async function getContentStats() {
+  const db = await getDb();
+  if (!db) return { anime: 0, seasons: 0, episodes: 0, publishedAnime: 0, hiddenAnime: 0, trashAnime: 0 };
+  const [allAnime, allSeasons, allEpisodes] = await Promise.all([db.select({ id: anime.id, contentStatus: anime.contentStatus }).from(anime), db.select({ id: seasons.id }).from(seasons).where(eq(seasons.contentStatus, "published")), db.select({ id: episodes.id }).from(episodes).where(eq(episodes.contentStatus, "published"))]);
+  return { anime: allAnime.length, seasons: allSeasons.length, episodes: allEpisodes.length, publishedAnime: allAnime.filter(item => item.contentStatus === "published").length, hiddenAnime: allAnime.filter(item => item.contentStatus === "hidden").length, trashAnime: allAnime.filter(item => item.contentStatus === "trash").length };
 }
