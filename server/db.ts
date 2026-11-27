@@ -88,15 +88,16 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-export async function listAnime(options?: { query?: string; status?: "ongoing" | "completed" | "upcoming"; limit?: number }) {
+export async function listAnime(options?: { query?: string; status?: "ongoing" | "completed" | "upcoming"; limit?: number; includeUnpublished?: boolean }) {
   const db = await getDb();
   if (!db) return [];
 
   const conditions = [];
+  if (!options?.includeUnpublished) conditions.push(eq(anime.isPublished, true));
   if (options?.status) conditions.push(eq(anime.status, options.status));
   if (options?.query?.trim()) {
     const query = `%${options.query.trim()}%`;
-    conditions.push(or(like(anime.title, query), like(anime.originalTitle, query), like(anime.synopsis, query)));
+    conditions.push(or(like(anime.slug, query), like(anime.title, query), like(anime.originalTitle, query), like(anime.synopsis, query)));
   }
 
   return db.select().from(anime)
@@ -105,10 +106,10 @@ export async function listAnime(options?: { query?: string; status?: "ongoing" |
     .limit(Math.min(Math.max(options?.limit ?? 50, 1), 100));
 }
 
-export async function getAnimeBySlug(slug: string) {
+export async function getAnimeBySlug(slug: string, includeUnpublished = false) {
   const db = await getDb();
   if (!db) return undefined;
-  const rows = await db.select().from(anime).where(eq(anime.slug, slug)).limit(1);
+  const rows = await db.select().from(anime).where(includeUnpublished ? eq(anime.slug, slug) : and(eq(anime.slug, slug), eq(anime.isPublished, true))).limit(1);
   if (!rows[0]) return undefined;
 
   const animeSeasons = await db.select().from(seasons)

@@ -3,6 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { createAnime, createEpisode, createSeason, deleteAnime, deleteEpisode, deleteSeason, getAnimeBySlug, listAnime, listFavorites, toggleFavorite, updateAnime, updateEpisode, updateSeason } from "./db";
+import { decodeDataUrl, storagePut } from "./storage";
 import { z } from "zod";
 
 export const appRouter = router({
@@ -28,8 +29,16 @@ export const appRouter = router({
     toggle: protectedProcedure.input(z.object({ animeId: z.number().int().positive() })).mutation(({ ctx, input }) => toggleFavorite(ctx.user.id, input.animeId)),
   }),
   admin: router({
-    createAnime: adminProcedure.input(z.object({ slug: z.string().min(1).max(160), title: z.string().min(1).max(255), originalTitle: z.string().max(255).optional(), synopsis: z.string().optional(), posterUrl: z.string().url().max(1000).optional(), bannerUrl: z.string().url().max(1000).optional(), genres: z.string().optional(), releaseYear: z.number().int().optional(), status: z.enum(["ongoing", "completed", "upcoming"]).optional() })).mutation(({ input }) => createAnime(input)),
-    updateAnime: adminProcedure.input(z.object({ id: z.number().int().positive(), data: z.object({ slug: z.string().min(1).max(160).optional(), title: z.string().min(1).max(255).optional(), originalTitle: z.string().max(255).nullable().optional(), synopsis: z.string().nullable().optional(), posterUrl: z.string().url().max(1000).nullable().optional(), bannerUrl: z.string().url().max(1000).nullable().optional(), genres: z.string().nullable().optional(), releaseYear: z.number().int().nullable().optional(), status: z.enum(["ongoing", "completed", "upcoming"]).optional() }) })).mutation(({ input }) => updateAnime(input.id, input.data)),
+    list: adminProcedure.input(z.object({ query: z.string().optional(), status: z.enum(["ongoing", "completed", "upcoming"]).optional(), limit: z.number().int().positive().max(200).optional() }).optional()).query(({ input }) => listAnime({ ...input, includeUnpublished: true })),
+    bySlug: adminProcedure.input(z.object({ slug: z.string().min(1) })).query(({ input }) => getAnimeBySlug(input.slug, true)),
+    uploadImage: adminProcedure.input(z.object({ filename: z.string().min(1).max(120), dataUrl: z.string().min(1).max(12_000_000) })).mutation(async ({ input }) => {
+      const { buffer, contentType } = decodeDataUrl(input.dataUrl);
+      const extension = contentType.split("/")[1].replace("jpeg", "jpg");
+      const safeName = input.filename.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "image";
+      return storagePut(`animeworld/${safeName}.${extension}`, buffer, contentType);
+    }),
+    createAnime: adminProcedure.input(z.object({ slug: z.string().min(1).max(160), title: z.string().min(1).max(255), originalTitle: z.string().max(255).optional(), synopsis: z.string().optional(), posterUrl: z.string().url().max(1000).optional(), bannerUrl: z.string().url().max(1000).optional(), genres: z.string().optional(), releaseYear: z.number().int().optional(), status: z.enum(["ongoing", "completed", "upcoming"]).optional(), isPublished: z.boolean().optional() })).mutation(({ input }) => createAnime(input)),
+    updateAnime: adminProcedure.input(z.object({ id: z.number().int().positive(), data: z.object({ slug: z.string().min(1).max(160).optional(), title: z.string().min(1).max(255).optional(), originalTitle: z.string().max(255).nullable().optional(), synopsis: z.string().nullable().optional(), posterUrl: z.string().url().max(1000).nullable().optional(), bannerUrl: z.string().url().max(1000).nullable().optional(), genres: z.string().nullable().optional(), releaseYear: z.number().int().nullable().optional(), status: z.enum(["ongoing", "completed", "upcoming"]).optional(), isPublished: z.boolean().optional() }) })).mutation(({ input }) => updateAnime(input.id, input.data)),
     deleteAnime: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input }) => deleteAnime(input.id)),
     createSeason: adminProcedure.input(z.object({ animeId: z.number().int().positive(), seasonNumber: z.number().int().positive(), title: z.string().max(255).optional(), synopsis: z.string().optional(), releaseYear: z.number().int().optional() })).mutation(({ input }) => createSeason(input)),
     createEpisode: adminProcedure.input(z.object({ seasonId: z.number().int().positive(), episodeNumber: z.number().int().positive(), title: z.string().min(1).max(255), synopsis: z.string().optional(), durationMinutes: z.number().int().positive().optional(), thumbnailUrl: z.string().url().max(1000).optional(), videoUrl: z.string().url().max(2000).refine(value => value.startsWith("https://"), "يجب أن يكون مصدر الفيديو HTTPS").optional(), isPublished: z.boolean().optional() })).mutation(({ input }) => createEpisode(input)),

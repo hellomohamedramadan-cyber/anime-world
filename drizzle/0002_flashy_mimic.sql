@@ -1,0 +1,1 @@
+ALTER TABLE `anime` ADD `isPublished` boolean DEFAULT true NOT NULL;

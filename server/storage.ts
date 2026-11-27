@@ -96,3 +96,11 @@ export async function storageGetSignedUrl(relKey: string): Promise<string> {
   if (!url) throw new Error("Storage did not return a download URL");
   return url;
 }
+
+export function decodeDataUrl(dataUrl: string): { buffer: Buffer; contentType: string } {
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) throw new Error("صيغة الصورة غير مدعومة");
+  const buffer = Buffer.from(match[2], "base64");
+  if (buffer.length > 8 * 1024 * 1024) throw new Error("حجم الصورة يتجاوز 8 ميجابايت");
+  return { buffer, contentType: match[1] };
+}

@@ -38,6 +38,7 @@ export const anime = mysqlTable("anime", {
   genres: text("genres"),
   releaseYear: int("releaseYear"),
   status: mysqlEnum("status", ["ongoing", "completed", "upcoming"]).default("ongoing").notNull(),
+  isPublished: boolean("isPublished").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
