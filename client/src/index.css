@@ -307,6 +307,9 @@ kbd { padding: 4px 6px; border: 1px solid var(--line-strong); border-radius: 3px
 .embed-player-wrap { background: #000; }
 .embed-player { display: block; width: 100%; height: min(70vh, 520px); border: 0; background: #000; }
 .embed-open-link { display: flex; width: fit-content; margin: 12px auto; text-decoration: none; }
+.embed-source-note { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 14px 16px; color: var(--muted); font-size: 11px; text-align: center; }
+.embed-source-note strong { color: var(--text); }
+.embed-source-note .embed-open-link { margin: 0; }
 .video-error { min-height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #ff9b83; text-align: center; background: #080809; }
 .video-error strong { color: var(--text); font-size: 14px; }
 .video-error p { margin: 0 0 8px; color: var(--muted); font-size: 11px; }
