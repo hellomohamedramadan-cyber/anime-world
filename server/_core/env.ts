@@ -6,6 +6,12 @@ export const ENV = {
   get oAuthServerUrl() { return process.env.MANUS_OAUTH_API_URL ?? ""; },
   // Preserve the legacy hint when supplied; otherwise roles remain application data.
   get ownerOpenId() { return process.env.OWNER_OPEN_ID ?? ""; },
+  get adminEmails() {
+    return (process.env.ADMIN_EMAILS ?? "hello.mohamedramadan@gmail.com")
+      .split(",")
+      .map(email => email.trim().toLowerCase())
+      .filter(Boolean);
+  },
   get isProduction() { return process.env.NODE_ENV === "production"; },
   get forgeApiUrl() { return process.env.MANUS_API_URL ?? ""; },
   get forgeApiKey() { return process.env.MANUS_API_KEY ?? ""; },
