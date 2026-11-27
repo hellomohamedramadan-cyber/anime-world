@@ -30,6 +30,15 @@ function parseGenres(value: string | null) {
   return value.split(",").map(item => item.trim()).filter(Boolean);
 }
 
+function isEmbedSource(url: string) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host.includes("dembed") || host.includes("embed") || host.includes("vid");
+  } catch {
+    return false;
+  }
+}
+
 function EpisodeRow({ episode, onPlay }: { episode: Episode; onPlay: (episode: Episode) => void }) {
   const playable = Boolean(episode.videoUrl && episode.isPublished);
   return (
@@ -120,7 +129,7 @@ export default function AnimeDetails() {
         </section>
       </main>
 
-      {activeEpisode?.videoUrl && activeEpisode.isPublished && <div className="video-overlay" role="dialog" aria-modal="true" aria-label="مشغل الفيديو"><div className="video-panel"><div className="video-panel-top"><strong>{activeEpisode.title}</strong><button type="button" className="close-button" onClick={() => setActiveEpisode(null)} aria-label="إغلاق المشغل">×</button></div>{playerError ? <div className="video-error"><Play size={24} /><strong>تعذر تشغيل مصدر الفيديو</strong><p>تحقق من صلاحية الرابط المرخص أو جرّب لاحقاً.</p><button type="button" className="secondary-button" onClick={() => setPlayerError(false)}>إعادة المحاولة</button></div> : <video controls autoPlay preload="metadata" playsInline poster={detail.posterUrl ?? undefined} src={activeEpisode.videoUrl} className="licensed-video" onError={() => setPlayerError(true)} />}</div></div>}
+      {activeEpisode?.videoUrl && activeEpisode.isPublished && <div className="video-overlay" role="dialog" aria-modal="true" aria-label="مشغل الفيديو"><div className="video-panel"><div className="video-panel-top"><strong>{activeEpisode.title}</strong><button type="button" className="close-button" onClick={() => setActiveEpisode(null)} aria-label="إغلاق المشغل">×</button></div>{isEmbedSource(activeEpisode.videoUrl) ? <div className="embed-player-wrap"><iframe title={activeEpisode.title} src={activeEpisode.videoUrl} className="embed-player" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen /><a className="secondary-button embed-open-link" href={activeEpisode.videoUrl} target="_blank" rel="noreferrer">فتح المصدر في نافذة جديدة</a></div> : playerError ? <div className="video-error"><Play size={24} /><strong>تعذر تشغيل مصدر الفيديو</strong><p>تحقق من صلاحية الرابط المرخص أو جرّب لاحقاً.</p><button type="button" className="secondary-button" onClick={() => setPlayerError(false)}>إعادة المحاولة</button></div> : <video controls autoPlay preload="metadata" playsInline poster={detail.posterUrl ?? undefined} src={activeEpisode.videoUrl} className="licensed-video" onError={() => setPlayerError(true)} />}</div></div>}
     </div>
   );
 }
