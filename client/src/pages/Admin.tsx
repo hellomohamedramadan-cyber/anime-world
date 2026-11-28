@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Archive, BookOpen, Check, ChevronLeft, Eye, EyeOff, Film, Layers, LayoutDashboard, LogIn, Moon, Pencil, Plus, Save, Search, ShieldAlert, Sun, Trash2, Upload, X } from "lucide-react";
+import { Archive, BookOpen, Check, ChevronLeft, Eye, EyeOff, Film, Layers, LayoutDashboard, LogIn, Pencil, Plus, Save, Search, ShieldAlert, Trash2, Upload, X } from "lucide-react";
 import { Link } from "wouter";
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { useTheme } from "@/contexts/ThemeContext";
 
 type FormState = {
   slug: string;
@@ -29,7 +28,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 export default function Admin() {
   const { user, isAuthenticated, loading: authLoading, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const utils = trpc.useUtils();
   const [search, setSearch] = useState("");
   const [contentStatus, setContentStatus] = useState<"all" | "published" | "hidden" | "draft" | "archived" | "trash">("all");
@@ -114,7 +112,7 @@ export default function Admin() {
   if (user?.role !== "admin") return <div className="admin-state" dir="rtl"><ShieldAlert size={32} className="details-state-icon" /><h1>لا تملك صلاحية الإدارة</h1><p>حسابك مسجل، لكن الوصول إلى لوحة الإدارة يتطلب دور admin.</p><Link href="/" className="primary-button"><ChevronLeft size={16} /> العودة للرئيسية</Link></div>;
 
   return <div className="admin-page" dir="rtl">
-    <header className="admin-header"><div className="admin-header-inner"><Link href="/" className="details-brand"><span className="brand-mark"><span /><span /><span /></span><span className="brand-word">ANIME <b>WORLD</b></span></Link><div className="admin-header-title"><LayoutDashboard size={17} /> لوحة الإدارة</div><button className="icon-button" type="button" onClick={() => toggleTheme?.()} aria-label="تبديل ألوان الواجهة">{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}</button><button className="admin-logout" type="button" onClick={() => void logout()}>تسجيل الخروج</button></div></header>
+    <header className="admin-header"><div className="admin-header-inner"><Link href="/" className="details-brand"><span className="brand-mark"><span /><span /><span /></span><span className="brand-word">ANIME <b>WORLD</b></span></Link><div className="admin-header-title"><LayoutDashboard size={17} /> لوحة الإدارة</div><button className="admin-logout" type="button" onClick={() => void logout()}>تسجيل الخروج</button></div></header>
     <main className="admin-main shell">
       <div className="admin-intro"><div><span className="section-eyebrow">إدارة المحتوى</span><h1>مرحباً بك في لوحة التحكم</h1><p>أضف الأعمال المرخصة وأدر مواسمها وحلقاتها من مصدر واحد.</p></div><BookOpen size={38} className="admin-intro-icon" /></div>
       <section className="admin-stats"><div><span>إجمالي الأعمال</span><strong>{stats.total}</strong></div><div><span>المواسم المنشورة</span><strong>{serverStats.data?.seasons ?? "—"}</strong></div><div><span>الحلقات المنشورة</span><strong>{serverStats.data?.episodes ?? "—"}</strong></div><div><span>منشور / مخفي</span><strong>{serverStats.data ? `${serverStats.data.publishedAnime} / ${serverStats.data.hiddenAnime}` : "—"}</strong></div></section>
