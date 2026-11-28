@@ -105,6 +105,8 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+/backups/*.sql.gz
+/backups/*.sha256
 
 # Webdev artifacts (checkpoint zips, migrations, etc.)
 .webdev/
